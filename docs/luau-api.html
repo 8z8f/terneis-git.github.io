@@ -171,9 +171,14 @@
                 <tr><td style="padding:6px 10px"><code>:GetDescendants()</code></td><td style="padding:6px 10px">DFS whole subtree, cap 65536</td></tr>
                 <tr><td style="padding:6px 10px"><code>:FindFirstChild(name)</code></td><td style="padding:6px 10px">first Name match</td></tr>
                 <tr><td style="padding:6px 10px"><code>:FindFirstChildOfClass(cls)</code></td><td style="padding:6px 10px">first ClassName match</td></tr>
+                <tr><td style="padding:6px 10px"><code>:FindFirstChildWhichIsA(cls, recursive?)</code></td><td style="padding:6px 10px">first child where <code>IsA(cls)</code>; optional recursive breadth-first search</td></tr>
+                <tr><td style="padding:6px 10px"><code>:FindFirstAncestor(name)</code></td><td style="padding:6px 10px">first Parent-chain Name match</td></tr>
+                <tr><td style="padding:6px 10px"><code>:FindFirstAncestorOfClass(cls)</code></td><td style="padding:6px 10px">first Parent-chain ClassName match</td></tr>
+                <tr><td style="padding:6px 10px"><code>:FindFirstAncestorWhichIsA(cls)</code></td><td style="padding:6px 10px">first Parent-chain where <code>IsA(cls)</code></td></tr>
+                <tr><td style="padding:6px 10px"><code>:IsDescendantOf(inst)</code></td><td style="padding:6px 10px">true if <code>inst</code> is on the Parent chain</td></tr>
                 <tr><td style="padding:6px 10px"><code>:WaitForChild(name, timeout?)</code></td><td style="padding:6px 10px">yield-poll every 50ms, warns after 5s if no timeout</td></tr>
-                <tr><td style="padding:6px 10px"><code>:GetFullName()</code></td><td style="padding:6px 10px">Parent chain joined with <code>.</code>, up to 64 hops</td></tr>
-                <tr><td style="padding:6px 10px"><code>:IsA(class)</code></td><td style="padding:6px 10px">walks the class hierarchy</td></tr>
+                <tr><td style="padding:6px 10px"><code>:GetFullName()</code></td><td style="padding:6px 10px">Parent chain joined with <code>.</code>, stops before the DataModel, up to 128 hops</td></tr>
+                <tr><td style="padding:6px 10px"><code>:IsA(class)</code></td><td style="padding:6px 10px">walks the class hierarchy via the Superclass chain</td></tr>
                 <tr><td style="padding:6px 10px"><code>:GetService(cls)</code> / <code>:service(cls)</code></td><td style="padding:6px 10px">cached child-by-class lookup, intercepts UIS and HttpService</td></tr>
                 <tr><td style="padding:6px 10px"><code>:HttpGet(url)</code> / <code>:HttpGetAsync(url)</code></td><td style="padding:6px 10px">shortcut for HttpService:GetAsync. Blocks until response, 15s timeout.</td></tr>
                 <tr><td style="padding:6px 10px"><code>:HttpPost(url, body, ct?)</code> / <code>:HttpPostAsync(url, body, ct?)</code></td><td style="padding:6px 10px">shortcut for HttpService:PostAsync. Default content-type <code>application/json</code>.</td></tr>
@@ -194,7 +199,8 @@
                 <tr><td style="padding:6px 10px"><code>:GetPartBoundsInBox(cf, size, params?)</code></td><td style="padding:6px 10px">Workspace, parts whose bounding sphere is inside the OBB</td></tr>
                 <tr><td style="padding:6px 10px"><code>:GetPartsInPart(part, params?)</code></td><td style="padding:6px 10px">Workspace, parts touching the query part's bounds</td></tr>
                 <tr><td style="padding:6px 10px"><code>:LineOfSight(fromV3, toV3, params?)</code></td><td style="padding:6px 10px">Workspace, true if segment is unobstructed. <code>IsLineOfSightClear</code> alias.</td></tr>
-                <tr><td style="padding:6px 10px"><code>:Destroy()</code> / <code>:Remove()</code></td><td style="padding:6px 10px">raises <span class="tag no">no</span></td></tr>
+                <tr><td style="padding:6px 10px"><code>:Destroy()</code> / <code>:Remove()</code></td><td style="padding:6px 10px">detaches the instance via <code>SetParent(nil)</code>; does not lock it like real Destroy</td></tr>
+                <tr><td style="padding:6px 10px"><code>:ClearAllChildren()</code></td><td style="padding:6px 10px"><code>SetParent(nil)</code> on each child</td></tr>
             </tbody>
         </table>
 
@@ -255,10 +261,10 @@ sword_mesh.Scale     = Vector3.new(2, 2, 2)</code></pre>
             <tbody>
                 <tr><td style="padding:6px 10px"><code>getproperties(instance)</code></td><td style="padding:6px 10px">array of every property name on the instance's class</td></tr>
                 <tr><td style="padding:6px 10px"><code>getproperty(instance, name)</code></td><td style="padding:6px 10px">current value as a string, or <code>nil, reason</code></td></tr>
-                <tr><td style="padding:6px 10px"><code>setproperty(instance, name, value)</code></td><td style="padding:6px 10px"><code>true</code> on success, or <code>nil, reason</code>. <code>value</code> is a boolean, number, or string</td></tr>
+                <tr><td style="padding:6px 10px"><code>setproperty(instance, name, value)</code></td><td style="padding:6px 10px"><code>true</code> on success, or <code>nil, reason</code>. <code>value</code> is a boolean, number, string, Instance, or nil</td></tr>
             </tbody>
         </table>
-        <p>A plain assignment also falls through to this layer: <code>part.CastShadow = false</code> works even though <code>CastShadow</code> is not in the per-class table, as long as the value is a boolean, number, or string.</p>
+        <p>A plain assignment also falls through to this layer: <code>part.CastShadow = false</code> works even though <code>CastShadow</code> is not in the per-class table, as long as the value is a boolean, number, string, Instance, or nil. Assigning an Instance property takes an Instance, a sibling's name, or nil: <code>weld.Part0 = workspace.Torso</code> or <code>weld.Part0 = "Torso"</code>.</p>
 
         <h3 id="reflection-types">Supported types and value formats</h3>
         <p>Values move through <code>getproperty</code> and <code>setproperty</code> as strings; the format per type:</p>
@@ -277,7 +283,8 @@ sword_mesh.Scale     = Vector3.new(2, 2, 2)</code></pre>
                 <tr><td style="padding:6px 10px">Color3uint8</td><td style="padding:6px 10px"><code>r, g, b</code> (0&ndash;255)</td></tr>
                 <tr><td style="padding:6px 10px">Vector3, Color3</td><td style="padding:6px 10px"><code>x, y, z</code></td></tr>
                 <tr><td style="padding:6px 10px">CFrame</td><td style="padding:6px 10px">12 comma-separated numbers; read it, tweak, write the same shape back</td></tr>
-                <tr><td style="padding:6px 10px">Instance</td><td style="padding:6px 10px">read only, shows class, name, and address</td></tr>
+                <tr><td style="padding:6px 10px">Instance</td><td style="padding:6px 10px">read returns the referenced instance (name and class); write takes an Instance, a sibling's name, a <code>0x</code> pointer, or <code>nil</code> to clear</td></tr>
+                <tr><td style="padding:6px 10px">Vector3int16</td><td style="padding:6px 10px">read only, <code>x, y, z</code></td></tr>
             </tbody>
         </table>
         <p>Types outside this list (PhysicalProperties, SharedString, SystemAddress) are still listed by <code>getproperties</code> but are not yet readable or writable, and report a clear reason if you try.</p>
@@ -293,7 +300,7 @@ setproperty(part, "CanCollide", false)
 for _, name in ipairs(getproperties(hum)) do
     print(name)
 end</code></pre>
-        <p>In the <strong>Explorer</strong>, right-click any instance and choose <strong>View properties</strong> to list every property with its type. Each editable field has a <strong>read</strong> button to pull the live value and a box with <strong>set</strong> to write a new one; <strong>&lt; Back</strong> returns to the tree.</p>
+        <p>In the <strong>Explorer</strong>, right-click any instance and choose <strong>View properties</strong> to list every property with its type. Each editable field has a <strong>read</strong> button to pull the live value and a box with <strong>set</strong> to write a new one; <strong>&lt; Back</strong> returns to the tree. The same right-click menu also offers <strong>Copy full name</strong>, <strong>Destroy</strong>, and <strong>Clear children</strong>.</p>
 
         <h2 id="signals">Signals</h2>
         <p><code>Signal:Connect(fn)</code> or <code>:connect(fn)</code> or <code>:Once(fn)</code> returns a Connection.</p>
@@ -649,7 +656,7 @@ print(#scripts .. " scripts dumped")</code></pre>
         <h2 id="not-yet">Not yet supported</h2>
         <ul>
             <li><code>Instance.new(cls)</code> for classes other than BindableEvent and BindableFunction</li>
-            <li><code>:Destroy()</code> / <code>:Remove()</code>, writing <code>.Parent</code></li>
+            <li>Writing <code>.Parent</code> directly (use <code>:Destroy()</code> to detach)</li>
             <li><code>Humanoid.StateChanged</code></li>
             <li>Real <code>RaycastResult.Material</code></li>
             <li>Async HTTP (yield until response instead of blocking)</li>

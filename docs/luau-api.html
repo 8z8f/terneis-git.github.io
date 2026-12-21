@@ -43,6 +43,7 @@
             <li><a href="#value-types">value types</a></li>
             <li><a href="#instance">instance</a></li>
             <li><a href="#per-class">per-class fields</a></li>
+            <li><a href="#reflection">reflection &amp; properties</a></li>
             <li><a href="#signals">signals</a></li>
             <li><a href="#watchers">watchers</a></li>
             <li><a href="#uis">userinputservice</a></li>
@@ -97,6 +98,9 @@
                 <tr><td style="padding:6px 10px"><code>Drawing</code></td><td style="padding:6px 10px">table</td><td style="padding:6px 10px"><code>.new(kind)</code>, <code>.clear()</code></td></tr>
                 <tr><td style="padding:6px 10px"><code>Window</code></td><td style="padding:6px 10px">table</td><td style="padding:6px 10px"><code>.new(title | {opts})</code> retained-mode UI</td></tr>
                 <tr><td style="padding:6px 10px"><code>Enum</code></td><td style="padding:6px 10px">table</td><td style="padding:6px 10px">see Enums</td></tr>
+                <tr><td style="padding:6px 10px"><code>getproperties(inst)</code></td><td style="padding:6px 10px">function</td><td style="padding:6px 10px">every property name on a class, see Reflection</td></tr>
+                <tr><td style="padding:6px 10px"><code>getproperty(inst, name)</code></td><td style="padding:6px 10px">function</td><td style="padding:6px 10px">read any property by name</td></tr>
+                <tr><td style="padding:6px 10px"><code>setproperty(inst, name, v)</code></td><td style="padding:6px 10px">function</td><td style="padding:6px 10px">write any property by name</td></tr>
             </tbody>
         </table>
 
@@ -244,6 +248,52 @@
 sword_mesh.MeshId    = "rbxassetid://12221720"
 sword_mesh.TextureId = ""
 sword_mesh.Scale     = Vector3.new(2, 2, 2)</code></pre>
+
+        <h2 id="reflection">Reflection and properties</h2>
+        <p>The per-class table above lists the fast, hardcoded fields. Beyond those, three globals reach <em>any</em> property on any instance by name. They resolve the property through Roblox's own reflection descriptors and drive the engine's real getter and setter, so a write replicates exactly as a normal in-game assignment would, with no per-property offset to maintain. Each call runs a background request, so they are built for tooling and one-off edits rather than tight per-frame loops.</p>
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+            <tbody>
+                <tr><td style="padding:6px 10px"><code>getproperties(instance)</code></td><td style="padding:6px 10px">array of every property name on the instance's class</td></tr>
+                <tr><td style="padding:6px 10px"><code>getproperty(instance, name)</code></td><td style="padding:6px 10px">current value as a string, or <code>nil, reason</code></td></tr>
+                <tr><td style="padding:6px 10px"><code>setproperty(instance, name, value)</code></td><td style="padding:6px 10px"><code>true</code> on success, or <code>nil, reason</code>. <code>value</code> is a boolean, number, or string</td></tr>
+            </tbody>
+        </table>
+        <p>A plain assignment also falls through to this layer: <code>part.CastShadow = false</code> works even though <code>CastShadow</code> is not in the per-class table, as long as the value is a boolean, number, or string.</p>
+
+        <h3 id="reflection-types">Supported types and value formats</h3>
+        <p>Values move through <code>getproperty</code> and <code>setproperty</code> as strings; the format per type:</p>
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+            <thead>
+                <tr style="text-align:left;border-bottom:1px solid var(--border)">
+                    <th style="padding:8px 10px;color:var(--muted);font-weight:600">Type</th>
+                    <th style="padding:8px 10px;color:var(--muted);font-weight:600">Format</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td style="padding:6px 10px">bool</td><td style="padding:6px 10px"><code>true</code> / <code>false</code></td></tr>
+                <tr><td style="padding:6px 10px">int, enum, BrickColor</td><td style="padding:6px 10px">whole number</td></tr>
+                <tr><td style="padding:6px 10px">float</td><td style="padding:6px 10px">number</td></tr>
+                <tr><td style="padding:6px 10px">string</td><td style="padding:6px 10px">text; writes are capped at 22 characters</td></tr>
+                <tr><td style="padding:6px 10px">Color3uint8</td><td style="padding:6px 10px"><code>r, g, b</code> (0&ndash;255)</td></tr>
+                <tr><td style="padding:6px 10px">Vector3, Color3</td><td style="padding:6px 10px"><code>x, y, z</code></td></tr>
+                <tr><td style="padding:6px 10px">CFrame</td><td style="padding:6px 10px">12 comma-separated numbers; read it, tweak, write the same shape back</td></tr>
+                <tr><td style="padding:6px 10px">Instance</td><td style="padding:6px 10px">read only, shows class, name, and address</td></tr>
+            </tbody>
+        </table>
+        <p>Types outside this list (PhysicalProperties, SharedString, SystemAddress) are still listed by <code>getproperties</code> but are not yet readable or writable, and report a clear reason if you try.</p>
+
+        <pre><code>local hum = game.Players.LocalPlayer.Character.Humanoid
+print(getproperty(hum, "WalkSpeed"))      -- "16"
+setproperty(hum, "WalkSpeed", 50)
+
+local part = workspace.Baseplate
+setproperty(part, "Color", "255, 0, 0")   -- Color3, as r, g, b
+setproperty(part, "CanCollide", false)
+
+for _, name in ipairs(getproperties(hum)) do
+    print(name)
+end</code></pre>
+        <p>In the <strong>Explorer</strong>, right-click any instance and choose <strong>View properties</strong> to list every property with its type. Each editable field has a <strong>read</strong> button to pull the live value and a box with <strong>set</strong> to write a new one; <strong>&lt; Back</strong> returns to the tree.</p>
 
         <h2 id="signals">Signals</h2>
         <p><code>Signal:Connect(fn)</code> or <code>:connect(fn)</code> or <code>:Once(fn)</code> returns a Connection.</p>
@@ -604,7 +654,7 @@ print(#scripts .. " scripts dumped")</code></pre>
             <li>Real <code>RaycastResult.Material</code></li>
             <li>Async HTTP (yield until response instead of blocking)</li>
             <li><code>Value.Changed</code> signal (use <code>GetPropertyChangedSignal("Value")</code> for now)</li>
-            <li>StringValue write</li>
+            <li>String writes beyond 22 characters (shorter writes work via <code>setproperty</code> or assignment, see Reflection)</li>
             <li>StarterGui:SetCore, ReplicatedStorage fields</li>
         </ul>
 

@@ -37,6 +37,7 @@
         <h4>on this page</h4>
         <ul>
             <li><a href="#globals">globals</a></li>
+            <li><a href="#executor">executor</a></li>
             <li><a href="#task">task</a></li>
             <li><a href="#typeof">typeof</a></li>
             <li><a href="#enums">enums</a></li>
@@ -101,6 +102,24 @@
                 <tr><td style="padding:6px 10px"><code>getproperties(inst)</code></td><td style="padding:6px 10px">function</td><td style="padding:6px 10px">every property name on a class, see Reflection</td></tr>
                 <tr><td style="padding:6px 10px"><code>getproperty(inst, name)</code></td><td style="padding:6px 10px">function</td><td style="padding:6px 10px">read any property by name</td></tr>
                 <tr><td style="padding:6px 10px"><code>setproperty(inst, name, v)</code></td><td style="padding:6px 10px">function</td><td style="padding:6px 10px">write any property by name</td></tr>
+            </tbody>
+        </table>
+
+        <h2 id="executor">executor</h2>
+        <p>These helpers describe the Nyx VM that runs editor scripts. The environment returned by <code>getgenv()</code> is the VM global table.</p>
+        <table style="width:100%;border-collapse:collapse;font-size:13.5px">
+            <thead><tr style="text-align:left;border-bottom:1px solid var(--border)">
+                <th style="padding:8px 10px;color:var(--muted);font-weight:600">Name</th>
+                <th style="padding:8px 10px;color:var(--muted);font-weight:600">Returns</th>
+                <th style="padding:8px 10px;color:var(--muted);font-weight:600">Purpose</th>
+            </tr></thead>
+            <tbody>
+                <tr><td style="padding:6px 10px"><code>identifyexecutor()</code></td><td style="padding:6px 10px"><code>"Nyx"</code>, version</td><td style="padding:6px 10px">executor name and package version</td></tr>
+                <tr><td style="padding:6px 10px"><code>getexecutorname()</code></td><td style="padding:6px 10px"><code>"Nyx"</code></td><td style="padding:6px 10px">executor name</td></tr>
+                <tr><td style="padding:6px 10px"><code>getgenv()</code></td><td style="padding:6px 10px">table</td><td style="padding:6px 10px">global environment used by editor scripts</td></tr>
+                <tr><td style="padding:6px 10px"><code>checkcaller()</code></td><td style="padding:6px 10px">boolean</td><td style="padding:6px 10px"><code>true</code> for code running in the editor VM</td></tr>
+                <tr><td style="padding:6px 10px"><code>isexecutorthread()</code></td><td style="padding:6px 10px">boolean</td><td style="padding:6px 10px"><code>true</code> for the editor VM thread</td></tr>
+                <tr><td style="padding:6px 10px"><code>getthreadidentity()</code>, <code>getidentity()</code></td><td style="padding:6px 10px">number</td><td style="padding:6px 10px">current executor identity, <code>8</code></td></tr>
             </tbody>
         </table>
 

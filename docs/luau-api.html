@@ -201,6 +201,7 @@
                 <tr><td style="padding:6px 10px"><code>:LineOfSight(fromV3, toV3, params?)</code></td><td style="padding:6px 10px">Workspace, true if segment is unobstructed. <code>IsLineOfSightClear</code> alias.</td></tr>
                 <tr><td style="padding:6px 10px"><code>:Destroy()</code> / <code>:Remove()</code></td><td style="padding:6px 10px">detaches the instance via <code>SetParent(nil)</code>; does not lock it like real Destroy</td></tr>
                 <tr><td style="padding:6px 10px"><code>:ClearAllChildren()</code></td><td style="padding:6px 10px"><code>SetParent(nil)</code> on each child</td></tr>
+                <tr><td style="padding:6px 10px"><code>:Clone()</code></td><td style="padding:6px 10px">engine clone; returns the copy parented to <code>nil</code> (set <code>.Parent</code> yourself). <code>nil</code> if the instance is locked / non-archivable</td></tr>
             </tbody>
         </table>
 
@@ -264,7 +265,7 @@ sword_mesh.Scale     = Vector3.new(2, 2, 2)</code></pre>
                 <tr><td style="padding:6px 10px"><code>setproperty(instance, name, value)</code></td><td style="padding:6px 10px"><code>true</code> on success, or <code>nil, reason</code>. <code>value</code> is a boolean, number, string, Instance, or nil</td></tr>
             </tbody>
         </table>
-        <p>A plain assignment also falls through to this layer: <code>part.CastShadow = false</code> works even though <code>CastShadow</code> is not in the per-class table, as long as the value is a boolean, number, string, Instance, or nil. Assigning an Instance property takes an Instance, a sibling's name, or nil: <code>weld.Part0 = workspace.Torso</code> or <code>weld.Part0 = "Torso"</code>.</p>
+        <p>A plain assignment also falls through to this layer: <code>part.CastShadow = false</code> works even though <code>CastShadow</code> is not in the per-class table, as long as the value is a boolean, number, string, Instance, or nil. Assigning an Instance property takes an Instance, a sibling's name, or nil: <code>weld.Part0 = workspace.Torso</code> or <code>weld.Part0 = "Torso"</code>. Writing <code>.Parent</code> is special-cased to route through the engine's <code>SetParent</code> (so <code>part.Parent = workspace</code> reparents correctly instead of corrupting state).</p>
 
         <h3 id="reflection-types">Supported types and value formats</h3>
         <p>Values move through <code>getproperty</code> and <code>setproperty</code> as strings; the format per type:</p>
@@ -300,7 +301,7 @@ setproperty(part, "CanCollide", false)
 for _, name in ipairs(getproperties(hum)) do
     print(name)
 end</code></pre>
-        <p>In the <strong>Explorer</strong>, right-click any instance and choose <strong>View properties</strong> to list every property with its type. Each editable field has a <strong>read</strong> button to pull the live value and a box with <strong>set</strong> to write a new one; <strong>&lt; Back</strong> returns to the tree. The same right-click menu also offers <strong>Copy full name</strong>, <strong>Destroy</strong>, and <strong>Clear children</strong>.</p>
+        <p>In the <strong>Explorer</strong>, right-click any instance and choose <strong>View properties</strong> to list every property with its type. Each editable field has a <strong>read</strong> button to pull the live value and a box with <strong>set</strong> to write a new one; <strong>&lt; Back</strong> returns to the tree. The same right-click menu also offers <strong>Copy full name</strong>, <strong>Clone</strong> (duplicated as a sibling), <strong>Destroy</strong>, and <strong>Clear children</strong>.</p>
 
         <h2 id="signals">Signals</h2>
         <p><code>Signal:Connect(fn)</code> or <code>:connect(fn)</code> or <code>:Once(fn)</code> returns a Connection.</p>
@@ -656,7 +657,7 @@ print(#scripts .. " scripts dumped")</code></pre>
         <h2 id="not-yet">Not yet supported</h2>
         <ul>
             <li><code>Instance.new(cls)</code> for classes other than BindableEvent and BindableFunction</li>
-            <li>Writing <code>.Parent</code> directly (use <code>:Destroy()</code> to detach)</li>
+            <li><code>RemoteEvent:FireServer</code> / <code>RemoteFunction:InvokeServer</code> actually sending to the server (currently render-only &ndash; the call is rendered to Lua and logged, not fired)</li>
             <li><code>Humanoid.StateChanged</code></li>
             <li>Real <code>RaycastResult.Material</code></li>
             <li>Async HTTP (yield until response instead of blocking)</li>
